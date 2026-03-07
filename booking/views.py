@@ -1,8 +1,15 @@
+import os
+from django.http import HttpResponse
+from django.contrib.auth import get_user_model
+from django.views.decorators.http import require_GET
 from datetime import datetime, date, time, timedelta
 from django.shortcuts import render
 from django.utils import timezone
 
 from .models import Master, Service, Appointment
+from django.http import HttpResponse
+from django.contrib.auth import get_user_model
+from django.views.decorators.http import require_GET
 
 
 WORK_START = time(10, 0)
@@ -286,3 +293,20 @@ def report(request):
         "totals": totals,
         "today": date.today().isoformat(),
     })
+@require_GET
+def demo_setup(request):
+    key = request.GET.get("key", "")
+    if key != os.environ.get("DEMO_KEY", ""):
+        return HttpResponse("Forbidden", status=403)
+
+    User = get_user_model()
+    username = "admin"
+    password = "Admin12345"
+
+    if not User.objects.filter(username=username).exists():
+        User.objects.create_superuser(username=username, password=password)
+
+    from django.core.management import call_command
+    call_command("seed_demo", clear=True)
+
+    return HttpResponse("OK: admin/Admin12345 created + seed_demo done")    
